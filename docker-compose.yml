@@ -1,0 +1,52 @@
+services:
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: habits
+      POSTGRES_USER: habit
+      POSTGRES_PASSWORD: habit
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U habit -d habits"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build: .
+    command: ["sh", "-c", "poetry run alembic upgrade head && exec poetry run uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://habit:habit@database:5432/habits
+    depends_on:
+      database:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  bot:
+    build: .
+    command: ["python", "-m", "app.bot.main"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://habit:habit@database:5432/habits
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  scheduler:
+    build: .
+    command: ["python", "-m", "app.scheduler.main"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://habit:habit@database:5432/habits
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+
