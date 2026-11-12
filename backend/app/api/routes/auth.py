@@ -19,8 +19,5 @@ def authenticate_telegram(identity: TelegramIdentity, database: Session = Depend
         database.add(user)
         database.commit()
         database.refresh(user)
-    elif identity.timezone:
-        user.timezone = identity.timezone
-        database.commit()
     return TokenView(access_token=create_access_token(user.id), user_id=user.id)
 

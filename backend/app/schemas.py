@@ -63,3 +63,4 @@ class TokenView(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user_id: int
+    expires_in: int = 30 * 24 * 60 * 60

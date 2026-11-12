@@ -1,30 +1,29 @@
 import html
+import logging
 import os
 import time
-import requests
+
 import telebot
+import requests
 from telebot import types
+
 from app.config import settings
+from telegram_bot.services.api_client import HabitApiClient
+from telegram_bot.storage.token_store import TokenStore
 
 API_URL = os.getenv("API_URL", "http://api:8000/api/v1")
 bot = telebot.TeleBot(settings.telegram_bot_token, parse_mode="HTML")
-tokens: dict[int, str] = {}
-
-def api_headers(telegram_id: int):
-    if telegram_id not in tokens:
-        response = requests.post(f"{API_URL}/auth/telegram", json={"telegram_id": telegram_id, "timezone": settings.timezone},
-            headers={"Authorization": f"Bearer {settings.bot_shared_secret}"}, timeout=10)
-        response.raise_for_status()
-        tokens[telegram_id] = response.json()["access_token"]
-    return {"Authorization": f"Bearer {tokens[telegram_id]}"}
-
-def request_api(method: str, path: str, telegram_id: int, **kwargs):
-    response = requests.request(method, f"{API_URL}{path}", headers=api_headers(telegram_id), timeout=10, **kwargs)
-    if response.status_code == 401:
-        tokens.pop(telegram_id, None)
-        response = requests.request(method, f"{API_URL}{path}", headers=api_headers(telegram_id), timeout=10, **kwargs)
-    response.raise_for_status()
-    return response.json() if response.content else None
+logging.basicConfig(level=logging.INFO)
+api_client = HabitApiClient(
+    API_URL,
+    settings.bot_shared_secret,
+    settings.timezone,
+    TokenStore(
+        os.getenv("BOT_TOKEN_DB_PATH", "./data/bot_tokens.sqlite3"),
+        os.environ["BOT_TOKEN_ENCRYPTION_KEY"],
+    ),
+)
+request_api = api_client.request
 
 def get_private_user(message):
     if message.chat.type != "private":
@@ -159,6 +158,7 @@ if __name__ == "__main__":
         try:
             bot.infinity_polling(skip_pending=True, timeout=30, long_polling_timeout=25)
         except Exception:
+            logging.exception("Telegram polling stopped unexpectedly")
             time.sleep(5)
 
 
