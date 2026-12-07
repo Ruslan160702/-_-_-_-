@@ -15,7 +15,10 @@ services:
     restart: unless-stopped
 
   api:
-    build: .
+    build:
+      context: .
+      secrets:
+        - build_ca_certificate
     command:
       - sh
       - -c
@@ -44,7 +47,10 @@ services:
     restart: unless-stopped
 
   bot:
-    build: .
+    build:
+      context: .
+      secrets:
+        - build_ca_certificate
     command: ["python", "-m", "telegram_bot.bot.main"]
     env_file: .env
     environment:
@@ -59,7 +65,10 @@ services:
     restart: unless-stopped
 
   notifications:
-    build: .
+    build:
+      context: .
+      secrets:
+        - build_ca_certificate
     command: ["python", "-m", "notification_service.scheduler.main"]
     env_file: .env
     environment:
@@ -73,3 +82,7 @@ services:
 volumes:
   postgres_data:
   bot_tokens:
+
+secrets:
+  build_ca_certificate:
+    file: ${EXTRA_CA_CERT_FILE:-./docker/build-ca-placeholder.pem}

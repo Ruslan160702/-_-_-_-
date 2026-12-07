@@ -6,10 +6,21 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /service
 
-RUN pip install --no-cache-dir poetry==1.8.4
-
 COPY pyproject.toml ./
-RUN poetry install --no-root --only main
+RUN --mount=type=secret,id=build_ca_certificate,required=false \
+    set -eu; \
+    if grep -q "BEGIN CERTIFICATE" /run/secrets/build_ca_certificate 2>/dev/null; then \
+        cp /run/secrets/build_ca_certificate /usr/local/share/ca-certificates/build-extra-ca.crt; \
+        update-ca-certificates; \
+    fi; \
+    export REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt; \
+    export SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt; \
+    pip install --no-cache-dir poetry==1.8.4; \
+    poetry install --no-root --only main; \
+    if [ -f /usr/local/share/ca-certificates/build-extra-ca.crt ]; then \
+        rm /usr/local/share/ca-certificates/build-extra-ca.crt; \
+        update-ca-certificates; \
+    fi
 
 COPY backend ./backend
 COPY telegram_bot ./telegram_bot
