@@ -27,3 +27,5 @@ COPY telegram_bot ./telegram_bot
 COPY notification_service ./notification_service
 COPY backend/alembic ./alembic
 COPY alembic.ini ./
+COPY docker/run-with-host-ca.sh /usr/local/bin/run-with-host-ca
+RUN chmod 755 /usr/local/bin/run-with-host-ca

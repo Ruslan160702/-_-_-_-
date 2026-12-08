@@ -51,7 +51,7 @@ services:
       context: .
       secrets:
         - build_ca_certificate
-    command: ["python", "-m", "telegram_bot.bot.main"]
+    command: ["/usr/local/bin/run-with-host-ca", "python", "-m", "telegram_bot.bot.main"]
     env_file: .env
     environment:
       DATABASE_URL: postgresql+psycopg://habit:habit@database:5432/habits
@@ -59,6 +59,7 @@ services:
       BOT_TOKEN_DB_PATH: /data/bot_tokens.sqlite3
     volumes:
       - bot_tokens:/data
+      - ${EXTRA_CA_CERT_FILE:-./docker/build-ca-placeholder.pem}:/run/certs/extra-ca.pem:ro
     depends_on:
       api:
         condition: service_healthy
@@ -69,11 +70,13 @@ services:
       context: .
       secrets:
         - build_ca_certificate
-    command: ["python", "-m", "notification_service.scheduler.main"]
+    command: ["/usr/local/bin/run-with-host-ca", "python", "-m", "notification_service.scheduler.main"]
     env_file: .env
     environment:
       DATABASE_URL: postgresql+psycopg://habit:habit@database:5432/habits
       PYTHONPATH: /service/backend:/service
+    volumes:
+      - ${EXTRA_CA_CERT_FILE:-./docker/build-ca-placeholder.pem}:/run/certs/extra-ca.pem:ro
     depends_on:
       api:
         condition: service_healthy
